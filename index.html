@@ -3641,9 +3641,10 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
       <div class="fm-card">
         <button class="fm-row" id="rm-acct"><span id="rm-acct-l">扣款帳戶</span><span class="rv"><span class="rvt" id="rm-acct-v"></span><svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
         <button class="fm-row" id="rm-cat"><span>分類</span><span class="rv"><span class="rvt" id="rm-cat-v"></span><svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
-        <label class="fm-row"><span>設定日期</span><input id="rm-date" type="date"></label>
+        <label class="fm-row"><span id="rm-date-l">設定日期</span><input id="rm-date" type="date"></label>
       </div>
-      <div class="fm-tg"><span><b>每月重複</b><small>每月同一天提醒</small></span><button class="tg" id="rm-rep" role="switch" aria-checked="true" aria-label="每月重複"></button></div>
+      <div class="fm-tg"><span><b>重複</b></span><button class="tg" id="rm-rep" role="switch" aria-checked="true" aria-label="重複"></button></div>
+      <div class="fm-card pr-card" id="rm-perc"><div class="pr-grid" id="rm-per"></div><div class="pr-cu" id="rm-cus"><span>每隔</span><input id="rm-cn" type="text" inputmode="numeric" maxlength="3" autocomplete="off"><div id="rm-cu"></div></div><div class="pr-nth" id="rm-nth"></div><div class="pr-mons" id="rm-mons"></div><div class="pr-doms" id="rm-doms"></div><div class="pr-wd" id="rm-wds"></div></div>
       <div class="fm-tg" id="rm-deferc"><span><b>延後繳款</b><small>已申請延後，暫不計入每月固定扣款</small></span><button class="tg" id="rm-defer" role="switch" aria-checked="false" aria-label="延後繳款"></button></div>
       <div class="fm-card" id="rm-deferd"><label class="fm-row"><span>恢復扣款日</span><input id="rm-defer-d" type="date"></label></div>
       <div class="fm-card" id="rm-instc">
@@ -6849,25 +6850,74 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   function remOf(id) { return REM.filter(function (r) { return r.id === id; })[0]; }
   function keyParts(k) { var q = k.split('-'); return [+q[0], +q[1], +q[2]]; }
   function dayDiff(a, b) { var x = keyParts(a), y = keyParts(b); return Math.round((Date.UTC(y[0], y[1] - 1, y[2]) - Date.UTC(x[0], x[1] - 1, x[2])) / 864e5); }
-  function nextDue(r) {
-    if (isDeferred(r)) {
-      if (!r.rep) return r.deferTo;
-      var d0 = keyParts(r.date)[2], q0 = keyParts(r.deferTo), y0 = q0[0], m0 = q0[1];
-      for (var j = 0; j < 14; j++) {
-        var k0 = dkey(y0, m0, Math.min(d0, daysIn(y0, m0)));
-        if (k0 >= r.deferTo) return k0;
-        m0++; if (m0 > 12) { m0 = 1; y0++; }
-      }
-      return r.deferTo;
+  var PER_LBL = [['m', '每月'], ['ml', '月底'], ['nw', '第幾個週幾'], ['y', '每年'], ['wd', '工作日'], ['h', '放假日'], ['d', '每天'], ['wk', '每週'], ['bw', '兩週'], ['q', '每季'], ['c', '自訂']];
+  var HOL = {}; '2026-01-01 2026-02-16 2026-02-17 2026-02-18 2026-02-19 2026-02-20 2026-02-27 2026-04-03 2026-04-06 2026-05-01 2026-06-19 2026-09-25 2026-09-28 2026-10-09 2026-10-26 2026-12-25 2027-01-01 2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-03-01 2027-04-05 2027-04-06 2027-04-30 2027-06-09 2027-09-15 2027-09-28 2027-10-11 2027-10-25 2027-12-24 2027-12-31'.split(/\s+/).forEach(function (k) { HOL[k] = 1; });
+  function perOf(r) { return r.per || 'm'; }
+  function dowOf(k) { var q = keyParts(k); return new Date(q[0], q[1] - 1, q[2]).getDay(); }
+  function isOff(k) { var w = dowOf(k); return w === 0 || w === 6 || !!HOL[k]; }
+  function effDoms(r) { return (r.doms && r.doms.length) ? r.doms.slice().sort(function (a, b) { return a - b; }) : [keyParts(r.date)[2]]; }
+  function effWds(r) { return (r.wds && r.wds.length) ? r.wds.slice().sort() : [dowOf(r.date)]; }
+  function effMon(r) { return r.mon || keyParts(r.date)[1]; }
+  function nthDay(y, m, nth, w) {
+    if (nth >= 5) { for (var d = daysIn(y, m); d > 0; d--) if (new Date(y, m - 1, d).getDay() === w) return dkey(y, m, d); }
+    var f = new Date(y, m - 1, 1).getDay(), d1 = 1 + ((w - f + 7) % 7) + (nth - 1) * 7;
+    return d1 <= daysIn(y, m) ? dkey(y, m, d1) : null;
+  }
+  function perNext(r, from) {
+    var per = perOf(r), start = r.date, f = from > start ? from : start, i, k, q0 = keyParts(start);
+    if (per === 'd') return f;
+    if (per === 'wd' || per === 'h') { for (i = 0; i < 20; i++) { k = addDays(f, i); if ((per === 'h') === isOff(k)) return k; } return f; }
+    if (per === 'wk') { var wds = effWds(r); for (i = 0; i < 7; i++) { k = addDays(f, i); if (wds.indexOf(dowOf(k)) > -1) return k; } return f; }
+    var cn = Math.max(1, r.cn || 2), cu = r.cu || 'd';
+    if (per === 'bw' || (per === 'c' && cu !== 'm')) {
+      var st = per === 'bw' ? 14 : cn * (cu === 'w' ? 7 : 1), base = start;
+      if (per === 'bw' || cu === 'w') { var w0 = effWds(r)[0]; for (i = 0; i < 7; i++) { if (dowOf(addDays(start, i)) === w0) { base = addDays(start, i); break; } } }
+      return addDays(base, Math.ceil(Math.max(0, dayDiff(base, f)) / st) * st);
     }
-    if (!r.rep || r.date >= TODAY_KEY) return r.date;
-    var dd = keyParts(r.date)[2], y = TODAY.y, m = TODAY.m;
-    for (var i = 0; i < 14; i++) {
-      var k = dkey(y, m, Math.min(dd, daysIn(y, m)));
-      if (k >= TODAY_KEY) return k;
+    var fp = keyParts(f), y = fp[0], m = fp[1];
+    if (per === 'nw') {
+      var nth = r.nth || 1, w1 = effWds(r)[0];
+      for (i = 0; i < 30; i++) { k = nthDay(y, m, nth, w1); if (k && k >= f) return k; m++; if (m > 12) { m = 1; y++; } }
+      return f;
+    }
+    var step = { m: 1, ml: 1, q: 3, y: 12, c: cn }[per] || 1, am = per === 'y' ? effMon(r) : q0[1], doms = effDoms(r);
+    for (i = 0; i < 600; i++) {
+      if ((((y - q0[0]) * 12 + m - am) % step + step) % step === 0) {
+        var ds = per === 'ml' ? [daysIn(y, m)] : doms.map(function (d) { return Math.min(d, daysIn(y, m)); }).sort(function (a, b) { return a - b; });
+        for (var j = 0; j < ds.length; j++) { k = dkey(y, m, ds[j]); if (k >= f) return k; }
+      }
       m++; if (m > 12) { m = 1; y++; }
     }
-    return r.date;
+    return f;
+  }
+  function nextDue(r) {
+    if (isDeferred(r)) return r.rep ? perNext(r, r.deferTo) : r.deferTo;
+    if (!r.rep) return r.date;
+    return perNext(r, TODAY_KEY);
+  }
+  function monthOcc(r) {
+    var per = perOf(r), cn = Math.max(1, r.cn || 2), cu = r.cu || 'd', nd = effDoms(r).length;
+    if (per === 'q') return nd / 3; if (per === 'y') return nd / 12; if (per === 'bw') return 26 / 12;
+    if (per === 'm') return nd; if (per === 'ml' || per === 'nw') return 1;
+    if (per === 'c') return cu === 'm' ? nd / cn : (cu === 'w' ? 52 / 12 : 365 / 12) / cn;
+    var n = 0, dn = daysIn(TODAY.y, TODAY.m), wds = effWds(r);
+    for (var d = 1; d <= dn; d++) { var k = dkey(TODAY.y, TODAY.m, d), w = dowOf(k); if (per === 'd' || (per === 'wd' && !isOff(k)) || (per === 'h' && isOff(k)) || (per === 'wk' && wds.indexOf(w) > -1)) n++; }
+    return n;
+  }
+  var NTH_L = { 1: '第1個', 2: '第2個', 3: '第3個', 4: '第4個', 5: '最後一個' };
+  function perLabel(r) {
+    var per = perOf(r), q = keyParts(r.date), wds = effWds(r), ds = effDoms(r).join('、'), cn = Math.max(1, r.cn || 2);
+    if (per === 'ml') return '每月最後一天';
+    if (per === 'wd') return '每個工作日';
+    if (per === 'h') return '每個放假日';
+    if (per === 'd') return '每天';
+    if (per === 'wk') return '每週 ' + wds.map(function (w) { return WK[w]; }).join('、');
+    if (per === 'bw') return '每兩週 週' + WK[wds[0]];
+    if (per === 'nw') return '每月' + NTH_L[r.nth || 1] + '週' + WK[wds[0]];
+    if (per === 'q') return '每季 ' + ds + ' 日';
+    if (per === 'y') return '每年 ' + effMon(r) + ' 月 ' + ds + ' 日';
+    if (per === 'c') { var cu = r.cu || 'd'; return '每隔 ' + cn + ' ' + ({ d: '天', w: '週', m: '個月' }[cu]) + (cu === 'w' ? ' 週' + WK[wds[0]] : (cu === 'm' ? ' ' + ds + ' 日' : '')); }
+    return '每月 ' + ds + ' 日';
   }
   var WK = ['日', '一', '二', '三', '四', '五', '六'];
   function cardDues() {
@@ -6898,14 +6948,14 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   var rmHide = false, rmOpen = { fix: true, sub: true, loan: true, inc: true, cd: true };
   var KIND_LABEL = { fix: '固定扣款・分期', sub: '訂閱服務', loan: '還款', inc: '固定收入' };
   function hm(v) { return rmHide ? 'NT$＊＊＊＊' : money(v); }
-  function monthEq(r) { return (!r.rep || remDone(r) || isDeferred(r)) ? 0 : r.amt; }
+  function monthEq(r) { return (!r.rep || remDone(r) || isDeferred(r)) ? 0 : Math.round(r.amt * monthOcc(r)); }
   function monthIncome() { var k = mkey(TODAY.y, TODAY.m), t = 0; E.forEach(function (e) { if (e.type === 'inc' && e.d.slice(0, 7) === k) t += e.amt; }); return t; }
   function lowWarn(r) { var a = r.acct ? acctOf(r.acct) : null; return r.type === 'exp' && a && r.low > 0 && balT(a) < r.low ? a : null; }
 
   function itemCard(r) {
     var f = remInfo(r), a = r.acct ? acctOf(r.acct) : null, lw = lowWarn(r) || lackAcct(r), dd = keyParts(r.date)[2], df = isDeferred(r);
-    var l2 = (r.rep ? '每月 ' + dd + ' 日' : '單次 ' + f.m + '/' + f.d) + (r.cat ? ' ・ ' + esc(r.cat) : '');
-    var h = '<button class="rm-item' + (r.col ? ' col' : '') + (r.col && rmLight(r.col) ? ' lt' : '') + (df ? ' defer' : '') + '"' + (r.col ? ' style="background:' + r.col + ';--rc:' + r.col + '"' : '') + ' data-rm="' + r.id + '"><span class="rm-r1"><span class="rm-nm">' + esc(r.name) + '</span><span class="rm-am money">' + hm(r.amt) + (r.rep ? '<small> /月</small>' : '') + '</span></span>' +
+    var l2 = (r.rep ? perLabel(r) : '單次 ' + f.m + '/' + f.d) + (r.cat ? ' ・ ' + esc(r.cat) : '');
+    var h = '<button class="rm-item' + (r.col ? ' col' : '') + (r.col && rmLight(r.col) ? ' lt' : '') + (df ? ' defer' : '') + '"' + (r.col ? ' style="background:' + r.col + ';--rc:' + r.col + '"' : '') + ' data-rm="' + r.id + '"><span class="rm-r1"><span class="rm-nm">' + esc(r.name) + '</span><span class="rm-am money">' + hm(r.amt) + (r.rep ? '<small> /' + ({ m: '月', ml: '月', nw: '月', q: '季', y: '年' }[perOf(r)] || '次') + '</small>' : '') + '</span></span>' +
       '<span class="rm-r2">' + l2 + (a ? '<i class="rm-pill">' + esc(a.name) + '</i>' : '') + (df ? '<i class="rm-pill">延後</i>' : '') + '</span>';
     if (remDone(r)) h += '<span class="rm-r3">已全部繳清</span>';
     else if (df) h += '<span class="rm-r3">延後繳款，預計 ' + f.y + ' 年 ' + f.m + ' 月 ' + f.d + ' 日恢復扣款<b class="rm-dl">' + f.when + '</b></span>';
@@ -6914,7 +6964,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
       var pc = Math.round(r.paid / r.total * 100), left = r.total - r.paid, ey = f.y, em = f.m + Math.max(left - 1, 0);
       while (em > 12) { em -= 12; ey++; }
       h += '<span class="rm-bar"><i style="width:' + pc + '%"></i></span><span class="rm-r4"><span class="money">已還 ' + hm(r.amt * r.paid) + '（' + pc + '%）</span><span class="money">還差 ' + hm(r.amt * left) + '</span></span>' +
-        '<span class="rm-r3">' + (left > 0 ? '還需 ' + left + ' 期，預計 ' + ey + ' 年 ' + em + ' 月還清' : '已全部繳清') + '</span>';
+        '<span class="rm-r3">' + (left > 0 ? '還需 ' + left + ' 期' + (perOf(r) === 'm' ? '，預計 ' + ey + ' 年 ' + em + ' 月還清' : '') : '已全部繳清') + '</span>';
     }
     if (lw) h += '<span class="rm-warn"><i class="dot purple"></i>餘額不足　目前 <span class="money">' + hm(balT(lw)) + '</span></span>';
     return h + '</button>';
@@ -7002,7 +7052,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   scrim13.addEventListener('click', function () { setNK(false); });
   $('nk-list').addEventListener('click', function (e) { var b = e.target.closest('[data-nk]'); if (!b) return; var k = b.getAttribute('data-nk'); setNK(false); if (k === 'ln') openLoanNew(); else openRem(null, k === 'inc' ? 'inc' : k); });
 
-  var RF = { id: null, type: 'exp', kind: 'fix', name: '', amt: 0, acct: null, cat: '', date: TODAY_KEY, rep: true, low: 0, total: 0, paid: 0, col: '' }, rmDelArm = false;
+  var RF = { id: null, type: 'exp', kind: 'fix', name: '', amt: 0, acct: null, cat: '', date: TODAY_KEY, rep: true, per: 'm', wds: [], cn: 2, cu: 'd', doms: [], mon: 0, nth: 1, low: 0, total: 0, paid: 0, col: '' }, rmDelArm = false;
   var RM_PRE = { fix: ['手機費', '房租', '水電費', '信用卡費', '保險費'], sub: ['影音訂閱', '音樂訂閱', '雲端空間', '健身房'], loan: ['學貸', '房貸', '車貸', '信用貸款'], inc: ['薪資', '租金收入', '利息', '獎金'] };
   var RTG = { fix: [], sub: [], loan: [], inc: [] };
   try { var tgs = JSON.parse(localStorage.getItem('ledger-rmtags-v1') || 'null'); if (tgs) Object.keys(RTG).forEach(function (k) { if (Array.isArray(tgs[k])) RTG[k] = tgs[k]; }); } catch (err) {}
@@ -7022,6 +7072,20 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     av.textContent = a ? a.name : '未指定'; av.classList.toggle('set', !!a);
     cv.textContent = RF.cat || '未指定'; cv.classList.toggle('set', !!RF.cat);
     $('rm-rep').setAttribute('aria-checked', String(RF.rep));
+    $('rm-perc').hidden = !RF.rep; $('rm-date-l').textContent = RF.rep ? '起算日期' : '設定日期';
+    $('rm-per').innerHTML = PER_LBL.map(function (o) { return '<button type="button" data-per="' + o[0] + '" aria-pressed="' + ((RF.per || 'm') === o[0]) + '">' + o[1] + '</button>'; }).join('');
+    $('rm-cus').hidden = !(RF.rep && RF.per === 'c');
+    if (document.activeElement !== $('rm-cn')) $('rm-cn').value = RF.cn || 2;
+    $('rm-cu').innerHTML = [['d', '天'], ['w', '週'], ['m', '個月']].map(function (o) { return '<button type="button" data-cu="' + o[0] + '" aria-pressed="' + ((RF.cu || 'd') === o[0]) + '">' + o[1] + '</button>'; }).join('');
+    var P = RF.per || 'm', on = RF.rep;
+    var showD = on && (P === 'm' || P === 'q' || P === 'y' || (P === 'c' && RF.cu === 'm')), showW = on && (P === 'wk' || P === 'bw' || P === 'nw' || (P === 'c' && RF.cu === 'w'));
+    $('rm-doms').hidden = !showD; $('rm-mons').hidden = !(on && P === 'y'); $('rm-nth').hidden = !(on && P === 'nw'); $('rm-wds').hidden = !showW;
+    var ed = effDoms(RF), ew = effWds(RF), mm = [];
+    for (var di = 1; di <= 31; di++) mm.push('<button type="button" data-dom="' + di + '" aria-pressed="' + (ed.indexOf(di) > -1) + '">' + di + '</button>');
+    $('rm-doms').innerHTML = mm.join('');
+    $('rm-mons').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return '<button type="button" data-mon="' + n + '" aria-pressed="' + (effMon(RF) === n) + '">' + n + ' 月</button>'; }).join('');
+    $('rm-nth').innerHTML = [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-nth="' + n + '" aria-pressed="' + ((RF.nth || 1) === n) + '">' + (n === 5 ? '最後' : '第 ' + n) + '</button>'; }).join('');
+    $('rm-wds').innerHTML = WK.map(function (w, i) { return '<button type="button" data-wd="' + i + '" aria-pressed="' + (ew.indexOf(i) > -1) + '">' + w + '</button>'; }).join('');
     var base = RM_PRE[RF.kind];
     $('rm-tscroll').innerHTML = base.concat(RTG[RF.kind]).map(function (t, i) {
       return '<button data-pre="' + esc(t) + '"' + (i >= base.length ? ' data-ctag="' + esc(t) + '"' : '') + ' aria-pressed="' + (RF.name === t) + '">' + esc(t) + '</button>';
@@ -7038,8 +7102,8 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   }
   function openRem(id, kind) {
     var r = id ? remOf(id) : null; rmDelArm = false;
-    if (r) RF = { id: r.id, type: r.type, kind: r.kind, name: r.name, amt: r.amt, acct: r.acct && acctOf(r.acct) ? r.acct : null, cat: r.cat || '', date: r.date, rep: !!r.rep, low: r.low || 0, total: r.total || 0, paid: r.paid || 0, col: r.col || '', defer: !!r.defer, deferTo: r.deferTo || '' };
-    else RF = { id: null, type: kind === 'inc' ? 'inc' : 'exp', kind: kind || 'fix', name: '', amt: 0, acct: null, cat: '', date: TODAY_KEY, rep: true, low: 0, total: 0, paid: 0, col: '', defer: false, deferTo: '' };
+    if (r) RF = { id: r.id, type: r.type, kind: r.kind, name: r.name, amt: r.amt, acct: r.acct && acctOf(r.acct) ? r.acct : null, cat: r.cat || '', date: r.date, rep: !!r.rep, per: r.per || 'm', wds: (r.wds || []).slice(), cn: r.cn || 2, cu: r.cu || 'd', doms: (r.doms || []).slice(), mon: r.mon || 0, nth: r.nth || 1, low: r.low || 0, total: r.total || 0, paid: r.paid || 0, col: r.col || '', defer: !!r.defer, deferTo: r.deferTo || '' };
+    else RF = { id: null, type: kind === 'inc' ? 'inc' : 'exp', kind: kind || 'fix', name: '', amt: 0, acct: null, cat: '', date: TODAY_KEY, rep: true, per: 'm', wds: [], cn: 2, cu: 'd', doms: [], mon: 0, nth: 1, low: 0, total: 0, paid: 0, col: '', defer: false, deferTo: '' };
     RCT = rmPageOf(RF.col) || RCT;
     $('h-rem').textContent = (r ? '編輯' : '新增') + RM_TITLE[RF.kind];
     $('rm-name').value = RF.name; $('rm-amt').value = RF.amt ? String(RF.amt) : ''; $('rm-date').value = RF.date; $('rm-defer-d').value = RF.deferTo || '';
@@ -7082,6 +7146,21 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   $('rm-tscroll').addEventListener('click', function (e) { if (tgFired) { tgFired = false; return; } var b = e.target.closest('[data-pre]'); if (!b) return; RF.name = b.getAttribute('data-pre'); $('rm-name').value = RF.name; renderRemForm(); });
   $('rm-date').addEventListener('change', function () { if (this.value) RF.date = this.value; });
   $('rm-rep').addEventListener('click', function () { RF.rep = !RF.rep; renderRemForm(); });
+  $('rm-cn').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); RF.cn = Math.min(365, +this.value || 0); });
+  $('rm-cn').addEventListener('blur', function () { RF.cn = Math.max(1, RF.cn || 1); this.value = RF.cn; });
+  $('rm-perc').addEventListener('click', function (e) {
+    var t = function (sel) { return e.target.closest(sel); }, x;
+    if ((x = t('[data-cu]'))) { RF.cu = x.getAttribute('data-cu'); }
+    else if ((x = t('[data-per]'))) { RF.per = x.getAttribute('data-per'); if (RF.per === 'nw' && !RF.nth) RF.nth = 1; }
+    else if ((x = t('[data-dom]'))) { var n = +x.getAttribute('data-dom'), d = effDoms(RF), i = d.indexOf(n); if (i > -1) { if (d.length > 1) d.splice(i, 1); } else d.push(n); RF.doms = d; }
+    else if ((x = t('[data-mon]'))) { RF.mon = +x.getAttribute('data-mon'); }
+    else if ((x = t('[data-nth]'))) { RF.nth = +x.getAttribute('data-nth'); }
+    else if ((x = t('[data-wd]'))) {
+      var wn = +x.getAttribute('data-wd');
+      if (RF.per === 'wk') { var w = effWds(RF), j = w.indexOf(wn); if (j > -1) { if (w.length > 1) w.splice(j, 1); } else w.push(wn); RF.wds = w; } else RF.wds = [wn];
+    } else return;
+    renderRemForm();
+  });
   $('rm-defer').addEventListener('click', function () {
     RF.defer = !RF.defer;
     if (RF.defer && !RF.deferTo) { var b0 = RF.date > TODAY_KEY ? RF.date : TODAY_KEY, q = keyParts(b0), y1 = q[0] + 1; RF.deferTo = dkey(y1, q[1], Math.min(q[2], daysIn(y1, q[1]))); $('rm-defer-d').value = RF.deferTo; }
@@ -7121,7 +7200,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     var dfr = RF.type === 'exp' && RF.defer;
     if (dfr && !(RF.deferTo && RF.deferTo > TODAY_KEY)) { showToast('恢復扣款日要晚於今天'); return; }
     var tot = (RF.kind === 'fix' || RF.kind === 'loan') ? RF.total : 0, pd = tot ? Math.min(RF.paid, tot) : 0;
-    var o = { id: RF.id || 'r' + Date.now(), type: RF.type, kind: RF.kind, name: nm, amt: RF.amt, acct: RF.acct, cat: RF.cat, date: RF.date, rep: RF.rep, low: RF.type === 'exp' ? RF.low : 0, total: tot, paid: pd, col: RF.col, defer: dfr, deferTo: dfr ? RF.deferTo : '' };
+    var o = { id: RF.id || 'r' + Date.now(), type: RF.type, kind: RF.kind, name: nm, amt: RF.amt, acct: RF.acct, cat: RF.cat, date: RF.date, rep: RF.rep, per: RF.per || 'm', cn: RF.per === 'c' ? Math.max(1, RF.cn || 2) : 0, cu: RF.cu || 'd', nth: RF.nth || 1, mon: RF.per === 'y' ? effMon(RF) : 0, doms: (RF.per === 'm' || RF.per === 'q' || RF.per === 'y' || (RF.per === 'c' && RF.cu === 'm')) ? effDoms(RF) : [], wds: (RF.per === 'wk' || RF.per === 'bw' || RF.per === 'nw' || (RF.per === 'c' && RF.cu === 'w')) ? effWds(RF).slice(0, RF.per === 'wk' ? 7 : 1) : [], low: RF.type === 'exp' ? RF.low : 0, total: tot, paid: pd, col: RF.col, defer: dfr, deferTo: dfr ? RF.deferTo : '' };
     var ix = REM.map(function (r) { return r.id; }).indexOf(o.id);
     if (ix > -1) REM[ix] = o; else REM.push(o);
     RT = o.type; persistR(); renderRem(); back(); showToast(ix > -1 ? '已儲存' : '已新增');
@@ -9047,6 +9126,28 @@ html :not(#_):not(#__) #an-add { position: absolute; right: 14px; top: 8px; min-
 html:not([data-mode="dark"]) :not(#_):not(#__) .ev-tags b::before, html:not([data-mode="dark"]) :not(#_):not(#__) .en-tgl button::before, html:not([data-mode="dark"]) :not(#_):not(#__) .dt-tags span::before, html:not([data-mode="dark"]) :not(#_):not(#__) #sr-tags button::before, html:not([data-mode="dark"]) :not(#_):not(#__) #sr-atags button::before, html:not([data-mode="dark"]) :not(#_):not(#__) #xl-tags button::before, html:not([data-mode="dark"]) :not(#_):not(#__) #xl-atags button::before, html:not([data-mode="dark"]) :not(#_):not(#__) .dfc[data-dftg]::before { background: color-mix(in srgb, var(--bnd) 55%, #1c1410) !important; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55) !important; width: 7px !important; height: 7px !important; margin-top: -3.5px !important; }
 html[data-mode="dark"] :not(#_):not(#__) .ev-tags b::before, html[data-mode="dark"] :not(#_):not(#__) .en-tgl button::before, html[data-mode="dark"] :not(#_):not(#__) .dt-tags span::before, html[data-mode="dark"] :not(#_):not(#__) #sr-tags button::before, html[data-mode="dark"] :not(#_):not(#__) #sr-atags button::before, html[data-mode="dark"] :not(#_):not(#__) #xl-tags button::before, html[data-mode="dark"] :not(#_):not(#__) #xl-atags button::before, html[data-mode="dark"] :not(#_):not(#__) .dfc[data-dftg]::before { background: color-mix(in srgb, var(--bnd) 70%, #fff) !important; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .45) !important; }
 html :not(#_):not(#__) .dt-tags span::before { width: 6px !important; height: 6px !important; margin-top: -3px !important; }
+
+.pr-card { padding: 12px; }
+.pr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pr-wd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+
+.pr-cu { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 800; font-size: 14px; }
+.pr-cu[hidden] { display: none; }
+.pr-cu input { width: 64px; min-height: 38px; border: 0; border-radius: 14px; background: var(--track); color: var(--text); font: inherit; font-weight: 800; text-align: center; }
+#rm-cu { display: flex; gap: 6px; flex: 1; }
+#rm-cu button { flex: 1; border: 0; background: var(--track); color: var(--text); border-radius: 14px; min-height: 38px; font: inherit; font-weight: 800; font-size: 14px; }
+#rm-cu button[aria-pressed="true"] { background: var(--accent); color: var(--head-fg, #1F2D22); }
+.pr-doms { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.pr-mons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.pr-nth { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.pr-doms button, .pr-mons button, .pr-nth button { border: 0; background: var(--track); color: var(--text); border-radius: 12px; min-height: 36px; font: inherit; font-weight: 800; font-size: 13px; padding: 0; }
+.pr-doms button[aria-pressed="true"], .pr-mons button[aria-pressed="true"], .pr-nth button[aria-pressed="true"] { background: var(--accent); color: var(--head-fg, #1F2D22); }
+.pr-doms[hidden], .pr-mons[hidden], .pr-nth[hidden], .pr-wd[hidden], .pr-card[hidden] { display: none; }
+.pr-grid button, .pr-wd button { border: 0; background: var(--track); color: var(--text); border-radius: 14px; min-height: 38px; font: inherit; font-weight: 800; font-size: 14px; }
+.pr-grid button[aria-pressed="true"], .pr-wd button[aria-pressed="true"] { background: var(--accent); color: var(--head-fg, #1F2D22); }
+
+.wcal[data-ch] .cal-bar .tt { background: color-mix(in srgb, var(--head-bg) 92%, transparent); padding: 3px 12px; border-radius: 999px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--head-bg) 92%, transparent); font-weight: 900; }
+.wcal[data-ch] .cal-bar .nv { background: color-mix(in srgb, var(--head-bg) 92%, transparent); border-radius: 999px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--head-bg) 92%, transparent); }
 </style>
 <script>
 (function(){
