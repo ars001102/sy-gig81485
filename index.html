@@ -6068,6 +6068,15 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   function epIc(ep, sz) { return ep.k === 'a' ? acIcon(ep.o.type, sz, ep.o.col) : '<span class="at-ic" style="width:' + sz + 'px;height:' + sz + 'px;background:' + cvar(ep.o.col || 'c1') + ';color:' + onCol(ep.o.col || 'c1') + '">' + svg(PGI, Math.round(sz * 0.58), 2) + '</span>'; }
   function pgSync() { PG.forEach(function (g) { if (typeof g.base !== 'number') g.base = g.saved; var n = 0; E.forEach(function (e) { if (e.type === 'tr') { if (e.to === g.id) n += e.amt; if (e.from === g.id) n -= e.amt; } }); g.saved = r2(g.base + n); }); }
   pgSync();
+  function pgDrop(id) {
+    var ids = E.filter(function (e) { return e.type === 'tr' && (e.from === id || e.to === id); }).map(function (e) { return e.id; });
+    if (ids.length) trashIds(ids);
+    PG = PG.filter(function (g) { return g.id !== id; }); persistPG(); return ids.length;
+  }
+  function pgOrphans() {
+    var ids = E.filter(function (e) { return e.type === 'tr' && [e.from, e.to].some(function (x) { return /^g\d+$/.test(x || '') && !pgOf(x) && !acctOf(x); }); }).map(function (e) { return e.id; });
+    if (ids.length) { trashIds(ids); showToast('已清理 ' + ids.length + ' 筆已刪除存錢筒的紀錄，金額已回到主帳戶'); }
+  }
   var HNC = false; try { HNC = localStorage.getItem('ledger-hnc-v1') === '1'; } catch (err) {}
   var PGM = ''; try { PGM = localStorage.getItem('ledger-pgm-v1') === 'only' ? 'only' : ''; } catch (err) {}
   function dispBal(x) { var b = bal(x); return (PGM === 'only' && !atOf(x.type).debt) ? r2(b - reserved(x.id)) : b; }
@@ -6360,7 +6369,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   $('pg-del').addEventListener('click', function () {
     var b = $('pg-del');
     if (b.textContent !== '再按一次刪除') { b.textContent = '再按一次刪除'; clearTimeout(pgDelT); pgDelT = setTimeout(function () { b.textContent = '刪除'; }, 2500); return; }
-    PG = PG.filter(function (g) { return g.id !== PGF.id; }); persistPG(); setPG(false); setPGO(false); renderAssets(); try { renderDetail(); } catch (e0) {} showToast('已刪除');
+    var dn = pgDrop(PGF.id); setPG(false); setPGO(false); renderAll(); showToast(dn ? '已刪除，' + dn + ' 筆存取紀錄已移到垃圾桶，金額回到主帳戶' : '已刪除');
   });
   function pgoMax() {
     var g = pgOf(PGO.id); if (!g) return Infinity;
@@ -6442,13 +6451,13 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     $('pp-c1').innerHTML = arrowsHtml('pp-ap', 'pp-an', PG.length < 2) + (a ? '<button class="dt-pgb pa" id="pp-acct" aria-label="前往' + esc(a.name) + '">' + acIcon(a.type, 40, a.col) + '</button>' : '') + '<div class="pp-top"><div class="as-tt"><span>' + esc(g.name) + '</span></div><div class="as-big money">' + h(g.saved) + '</div><div class="dt-sub">' + (a ? '附屬 ' + esc(a.name) : '獨立存錢筒') + (g.goal > 0 ? '　目標 ' + h(g.goal) + '　' + pct + '%' : '') + '</div>' + (g.goal > 0 ? '<div class="pp-bar"><i style="width:' + pct + '%"></i></div>' : '') + '</div>';
     var it = [], tin = 0, tout = 0;
     E.forEach(function (e) { if (e.type === 'tr' && (e.from === g.id || e.to === g.id)) it.push({ d: e.d, t: e.t || '', e: e }); });
-    (g.log || []).forEach(function (l) { it.push({ d: l.d, t: '', l: l }); });
+    (g.log || []).forEach(function (l, li) { it.push({ d: l.d, t: '', l: l, li: li }); });
     it.sort(function (x, y) { return x.d !== y.d ? (x.d < y.d ? 1 : -1) : (x.t < y.t ? 1 : x.t > y.t ? -1 : 0); });
     var html = '', last = '';
     it.forEach(function (x) {
       var isIn, amt, cat, meta, att = '';
       if (x.e) { isIn = x.e.to === g.id; amt = x.e.amt; cat = isIn ? '存入' : '取出'; var o = epOf(isIn ? x.e.from : x.e.to); meta = [(isIn ? '來自 ' : '轉到 ') + (o ? esc(o.name) : '已刪除'), x.e.note ? esc(x.e.note) : '', x.t].filter(Boolean).join(' ｜ '); att = ' data-eid="' + x.e.id + '" role="button" tabindex="0"'; }
-      else { isIn = x.l.amt > 0; amt = Math.abs(x.l.amt); cat = isIn ? '存入' : '取出'; meta = '直接' + cat; }
+      else { isIn = x.l.amt > 0; amt = Math.abs(x.l.amt); cat = isIn ? '存入' : '取出'; meta = '直接' + cat; att = ' data-lg="' + x.li + '" role="button" tabindex="0"'; }
       if (isIn) tin += amt; else tout += amt;
       if (x.d !== last) { last = x.d; var p = x.d.split('-'); html += '<div class="dt-date">' + p[0] + '年' + (+p[1]) + '月' + (+p[2]) + '日 週' + '日一二三四五六'.charAt(new Date(+p[0], +p[1] - 1, +p[2]).getDay()) + '</div>'; }
       html += '<div class="entry"' + att + '><div class="icon-tile gen">' + svg(isIn ? '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>' : '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>', 24) + '</div><div class="info"><div class="cat">' + cat + '</div><div class="meta">' + meta + '</div></div><div class="price money' + (isIn ? ' inc' : '') + '">' + (isIn ? '+' : '-') + money(amt) + '</div></div>';
@@ -6456,6 +6465,17 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     $('pp-sum').innerHTML = '<div><small>存入</small><b class="money" style="color:var(--income)">' + h(tin) + '</b></div><div><small>取出</small><b class="money" style="color:var(--expense)">' + h(tout) + '</b></div><div><small>目標</small><b class="money">' + (g.goal > 0 ? pct + '%' : '—') + '</b></div>';
     $('pp-list').innerHTML = html || '<div class="dt-none"><p>還沒有存取紀錄</p></div>';
   }
+  var lgArm = -1, lgT = 0;
+  $('pp-list').addEventListener('click', function (ev) {
+    var r = ev.target.closest('[data-lg]'); if (!r) return;
+    var g = pgOf(PP.id); if (!g) return; var i = +r.getAttribute('data-lg'), l = (g.log || [])[i]; if (!l) return;
+    if (lgArm !== i) { lgArm = i; clearTimeout(lgT); lgT = setTimeout(function () { lgArm = -1; r.classList.remove('lg-arm'); }, 4000); r.classList.add('lg-arm'); showToast('再點一次刪除這筆紀錄'); return; }
+    lgArm = -1; clearTimeout(lgT);
+    var oldSaved = g.saved, oldBase = g.base, oldLog = g.log.slice();
+    g.saved = r2(g.saved - l.amt); g.base = r2((g.base || 0) - l.amt); g.log.splice(i, 1);
+    persistPG(); renderAssets(); try { renderDetail(); } catch (e0) {} renderPig();
+    showUndo('已刪除紀錄', function () { g.saved = oldSaved; g.base = oldBase; g.log = oldLog; persistPG(); renderAssets(); try { renderDetail(); } catch (e1) {} renderPig(); });
+  });
   function ppStep(d) {
     if (PG.length < 2) return; var i = 0; PG.forEach(function (x, n) { if (x.id === PP.id) i = n; });
     var nid = PG[(i + d + PG.length) % PG.length].id;
@@ -6510,8 +6530,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   $('pm-edit').addEventListener('click', function () { var id = PP.id; setPM(false); openPG(id); });
   $('pm-del').addEventListener('click', function () {
     if (!pmDel) { pmDel = true; $('pm-del-t').textContent = '再按一次，確定刪除'; return; }
-    PG = PG.filter(function (g) { return g.id !== PP.id; }); persistPG(); setPM(false); back(); renderAssets();
-    try { renderDetail(); } catch (e0) {} showToast('已刪除存錢筒');
+    var dn2 = pgDrop(PP.id); setPM(false); back(); renderAll(); showToast(dn2 ? '已刪除存錢筒，' + dn2 + ' 筆存取紀錄已移到垃圾桶，金額回到主帳戶' : '已刪除存錢筒');
   });
   $('pg-pig').addEventListener('click', function (e) {
     if (e.target.closest('#pp-ap')) { ppStep(-1); return; }
@@ -8933,7 +8952,8 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     persistE();
   })();
 
-  function renderAll() { renderUser(); renderCat(); renderMon(); renderHome(); renderDay(); render(); renderStats(); renderHomeCal(); renderAssets(); renderDetail(); renderRem(); renderSearch(); renderAL(); }
+  function renderAll() { renderUser(); renderCat(); renderMon(); renderHome(); renderDay(); render(); renderStats(); renderHomeCal(); renderAssets(); renderDetail(); renderRem(); renderSearch(); renderAL(); try { if (PP && PP.id && pgOf(PP.id)) renderPig(); } catch (e0) {} }
+  pgOrphans();
   renderAll();
   ready = true;
 })();
@@ -9513,6 +9533,7 @@ html[data-lv="ruled"] .cs-cal button, html[data-lv="ruled"] .cs-cal span { borde
 html[data-lv="ruled"] .cs-cal .w { border-top: 0; }
 html[data-lv="ruled"] .cs-cal button.s { background: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; color: var(--text); }
 html[data-lv="ruled"] .cs-st { border-radius: 3px; background: none; border: 1.5px solid var(--rl); }
+#pp-list .entry[data-lg]{cursor:pointer}#pp-list .entry.lg-arm{outline:2px solid var(--expense);outline-offset:-2px}
 </style>
 <script>
 (function(){
