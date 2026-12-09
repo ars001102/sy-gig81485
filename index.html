@@ -3400,6 +3400,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     </div>
   </section>
 
+  <div id="nk" aria-label="數字鍵盤"><button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button><button data-n="del" aria-label="刪除一位">⌫</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="ac">清除</button><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="ok" class="nk-ok">完成</button><button data-n=".">.</button><button data-n="0">0</button><button data-n="00">00</button></div>
   <div class="toast" id="toast" role="status"></div>
   <div id="sel-bar" hidden role="toolbar" aria-label="批次操作"><button type="button" id="sb-x" aria-label="取消選取"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="sb-n" id="sb-n"></span><button type="button" data-sb="cat">分類</button><button type="button" data-sb="acct">帳戶</button><button type="button" data-sb="tag">標籤</button><button type="button" data-sb="cnt">計入</button><button type="button" data-sb="fav">收藏</button><button type="button" data-sb="del" class="dg">刪除</button></div>
 
@@ -6092,13 +6093,47 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   var asHide = false;
   (function () {
     var vv = window.visualViewport, root = document.documentElement;
-    function upd() { if (!vv) return; var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); root.style.setProperty('--kb', kb + 'px'); root.style.setProperty('--vvh', vv.height + 'px'); }
+    function upd() { if (!vv) return; var kb = Math.max(window.__nkH || 0, window.innerHeight - vv.height - vv.offsetTop); root.style.setProperty('--kb', kb + 'px'); root.style.setProperty('--vvh', vv.height + 'px'); }
     if (vv) { vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd(); }
     document.addEventListener('focusin', function (e) {
       var t = e.target; if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !t.closest('.sheet')) return;
       setTimeout(function () { upd(); try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {} }, 320);
     });
     document.addEventListener('focusout', function () { setTimeout(upd, 120); });
+  })();
+  /* ---- in-app number keypad (replaces the native keyboard for amount fields) ---- */
+  (function () {
+    var nk = $('nk'), cur = null, root = document.documentElement, sp = null, hideT = 0;
+    var SEL = 'input[inputmode="decimal"],input[inputmode="numeric"]';
+    function mark(r) { (r.querySelectorAll ? r.querySelectorAll(SEL) : []).forEach(function (el) { el.setAttribute('data-nk', el.getAttribute('inputmode')); el.setAttribute('inputmode', 'none'); }); }
+    mark(document);
+    new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches && n.matches(SEL)) { n.setAttribute('data-nk', n.getAttribute('inputmode')); n.setAttribute('inputmode', 'none'); } mark(n); } }); }); }).observe(document.body, { childList: true, subtree: true });
+    function kbH() { return Math.max(0, window.innerHeight - nk.getBoundingClientRect().top); }
+    function show(el) {
+      clearTimeout(hideT); cur = el; nk.classList.add('on');
+      window.__nkH = kbH(); root.style.setProperty('--kb', window.__nkH + 'px');
+      var sc = el.parentElement; while (sc && sc !== document.body) { var o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight - 1 || (o === 'auto' || o === 'scroll')) break; sc = sc.parentElement; }
+      if (sc && sc !== document.body && !el.closest('.sheet')) { if (sp && sp.parentNode) sp.parentNode.removeChild(sp); sp = document.createElement('div'); sp.style.height = window.__nkH + 'px'; sp.setAttribute('aria-hidden', 'true'); sc.appendChild(sp); }
+      setTimeout(function () { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 60);
+    }
+    function hide() { cur = null; nk.classList.remove('on'); window.__nkH = 0; root.style.setProperty('--kb', '0px'); if (sp && sp.parentNode) sp.parentNode.removeChild(sp); sp = null; }
+    document.addEventListener('focusin', function (e) { var t = e.target; if (t && t.matches && t.matches('input[data-nk]')) show(t); });
+    document.addEventListener('focusout', function (e) { clearTimeout(hideT); hideT = setTimeout(function () { var a = document.activeElement; if (!(a && a.matches && a.matches('input[data-nk]'))) hide(); }, 90); });
+    nk.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    nk.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    nk.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-n]'); if (!b || !cur) return; var k = b.getAttribute('data-n'), el = cur;
+      if (k === 'ok') { el.blur(); hide(); return; }
+      var dec = el.getAttribute('data-nk') === 'decimal', v = el.value, a = el.selectionStart, z = el.selectionEnd;
+      if (a == null) { a = z = v.length; }
+      var nv, pos;
+      if (k === 'ac') { nv = ''; pos = 0; }
+      else if (k === 'del') { if (a !== z) { nv = v.slice(0, a) + v.slice(z); pos = a; } else if (a > 0) { nv = v.slice(0, a - 1) + v.slice(a); pos = a - 1; } else return; }
+      else { if (k === '.' && (!dec || v.slice(0, a).indexOf('.') > -1 || v.slice(z).indexOf('.') > -1 || v.indexOf('.') > -1 && a === z)) return; nv = v.slice(0, a) + k + v.slice(z); pos = a + k.length; }
+      var ml = +el.getAttribute('maxlength'); if (ml && nv.length > ml) return;
+      el.value = nv; try { el.setSelectionRange(pos, pos); } catch (err) {}
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
   })();
   var FOLD = { a: false, g: false };
   try { var ff = JSON.parse(localStorage.getItem('ledger-asfold') || 'null'); if (ff) FOLD = { a: !!ff.a, g: !!ff.g }; } catch (err) {}
@@ -9534,6 +9569,13 @@ html[data-lv="ruled"] .cs-cal .w { border-top: 0; }
 html[data-lv="ruled"] .cs-cal button.s { background: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; color: var(--text); }
 html[data-lv="ruled"] .cs-st { border-radius: 3px; background: none; border: 1.5px solid var(--rl); }
 #pp-list .entry[data-lg]{cursor:pointer}#pp-list .entry.lg-arm{outline:2px solid var(--expense);outline-offset:-2px}
+#nk { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, 46px); gap: 7px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -4px 18px var(--shadow); border-top: 1.5px solid var(--line); zoom: var(--ui, 1); }
+#nk.on { display: grid; }
+#nk button { border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font-size: 20px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 2px 0 var(--shadow); touch-action: manipulation; }
+#nk button:active { transform: translateY(1px); box-shadow: none; }
+#nk .nk-ok { grid-column: 4; grid-row: 3 / span 2; background: var(--accent); color: #1F2D22; border-color: transparent; font-size: 17px; }
+html[data-lv="ruled"] #nk { border-radius: 0; background: var(--card); }
+html[data-lv="ruled"] #nk button { border-radius: 4px; box-shadow: none; }
 </style>
 <script>
 (function(){
