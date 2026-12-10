@@ -338,6 +338,8 @@ html[data-lv="ruled"] .tag::after { background: linear-gradient(315deg, var(--bg
 .collapsed .sum-pct { display: block; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .dot.purple { background: var(--dot-purple); }
+.dot.pink { background: #F06FA4; }
+.rsheet-list .row .name .lack.pk { color: #E0518C; }
 .dot.blue { background: var(--dot-blue); }
 .rsheet-list .row .name .dot { margin-left: 6px; }
 .rsheet-list .row .name .lack { font-size: 12px; font-weight: 700; color: var(--dot-purple); margin-left: 4px; }
@@ -1043,6 +1045,9 @@ button.mk-chip.add { background: none; border: 2px dashed var(--line); color: va
 /* ===== transfer / edit ===== */
 .entry[data-eid] { cursor: pointer; }
 .entry .price.tr { color: var(--muted); }
+html .entry.au:not(#_):not(#__) { border: 1.5px dashed var(--muted); padding: 8.5px 12.5px; }
+html[data-lv="ruled"] .entry.au:not(#_):not(#__) { border: 0; border-bottom: 1.5px dashed var(--muted); padding: 10px 4px 10px 2px; }
+.entry .e-au { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px dashed var(--muted); border-radius: 8px; font-size: 10px; font-weight: 600; color: var(--muted); vertical-align: 2px; line-height: 15px; }
 #pg-entry.tr-mode #en-acct, #pg-entry.tr-mode #en-count { display: none; }
 #en-del.arm { background: var(--expense); color: var(--card); }
 #en-del[hidden] { display: none; }
@@ -1732,6 +1737,9 @@ button.mk-chip.add { background: none; border: 2px dashed var(--line); color: va
 /* ===== transfer / edit ===== */
 .entry[data-eid] { cursor: pointer; }
 .entry .price.tr { color: var(--muted); }
+html .entry.au:not(#_):not(#__) { border: 1.5px dashed var(--muted); padding: 8.5px 12.5px; }
+html[data-lv="ruled"] .entry.au:not(#_):not(#__) { border: 0; border-bottom: 1.5px dashed var(--muted); padding: 10px 4px 10px 2px; }
+.entry .e-au { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px dashed var(--muted); border-radius: 8px; font-size: 10px; font-weight: 600; color: var(--muted); vertical-align: 2px; line-height: 15px; }
 #pg-entry.tr-mode #en-acct, #pg-entry.tr-mode #en-count { display: none; }
 #en-del.arm { background: var(--expense); color: var(--card); }
 #en-del[hidden] { display: none; }
@@ -3651,6 +3659,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
       </div>
       <div class="fm-tg" id="rm-pigt-r"><span><b>存入存錢筒</b></span><button class="tg" id="rm-pigt" role="switch" aria-checked="false" aria-label="存入存錢筒"></button></div>
       <div class="fm-card" id="rm-pigd" hidden><button class="fm-row" id="rm-pig"><span id="rm-pig-l">選擇存錢筒</span><span class="rv"><span class="rvt" id="rm-pig-v"></span><svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+      <div class="fm-tg" id="rm-au-r"><span><b>到期自動記帳</b></span><button class="tg" id="rm-au" role="switch" aria-checked="true" aria-label="到期自動記帳"></button></div>
       <div class="fm-tg" id="rm-cp-r"><span><b>小額支付</b></span><button class="tg" id="rm-cp" role="switch" aria-checked="false" aria-label="小額支付"></button></div>
       <div class="fm-tg" id="rm-carry-r"><span><b>加上小額支付暫存總額</b></span><button class="tg" id="rm-carry" role="switch" aria-checked="false" aria-label="加上小額支付暫存總額"></button></div>
       <div class="fm-tg"><span><b>重複</b></span><button class="tg" id="rm-rep" role="switch" aria-checked="true" aria-label="重複"></button></div>
@@ -5047,12 +5056,12 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   function tileCol(e) { return tileCol0(e) + (e.type !== 'tr' ? iclAt(e.type, e.cat) : ''); }
   function tileCol0(e) { if (e.type !== 'tr') { var cc = catCol(e.type, e.cat); if (cc) return ' style="background:' + cvar(cc) + ';color:' + onCol(cc) + '"'; } var a = acctOf(e.type === 'tr' ? e.from : e.acct); return a && a.col ? ' style="background:' + cvar(a.col) + ';color:' + onCol(a.col) + '"' : ''; }
   function rowHtml(e, ctx) {
-    var tr = e.type === 'tr', sign, cls = '';
+    var tr = e.type === 'tr', sign, cls = '', auL = e.au ? (tr ? '固定存入' : (e.type === 'inc' ? '固定收入' : '固定扣款')) : '';
     var note = (tr ? esc(trName(e)) + (e.note ? ' ｜ ' + esc(e.note) : '') : (e.note ? esc(e.note) : ''));
     var meta = [note, e.sal && e.sal.length ? '薪資明細' : (e.items && e.items.length ? '詳細支出' : ''), e.t].concat(cnt(e) || tr || e.rc ? [] : ['不計入收支']).filter(Boolean).join(' ｜ ');
     if (tr) { var xf = epAcct(e.from), xt = epAcct(e.to); if (ctx && xf === ctx && xt !== ctx) sign = '-'; else if (ctx && xt === ctx && xf !== ctx) { sign = '+'; cls = ' inc'; } else { sign = ''; cls = ' tr'; } }
     else { sign = e.type === 'inc' ? '+' : '-'; cls = e.type === 'inc' ? ' inc' : ''; }
-    return '<div class="entry" data-eid="' + e.id + '" role="button" tabindex="0"><div class="icon-tile gen"' + tileCol(e) + '>' + svg(iconFor(e), 24) + '</div><div class="info"><div class="cat">' + (tr ? '轉帳' : esc(e.cat)) + (e.rc ? '<span class="rc-ch">' + money(e.rc.b) + '<i class="' + (e.rc.a < e.rc.b ? 'dn' : 'up') + '"> → ' + money(e.rc.a) + '</i></span><span class="rc-k">· ' + e.rc.k + '</span>' : '') + (e.mk ? '<span class="e-mk" title="' + esc(e.mk.t || '標記') + '">' + mkBadge(e.mk, 18) + (e.mk.t ? '<small>' + esc(e.mk.t) + '</small>' : '') + '</span>' : '') + '</div><div class="meta">' + meta + '</div></div><div class="price money' + cls + '">' + sign + (e.fa != null ? fmtC(e.cur, e.fa) + '<small class="eq">≈' + money(e.amt) + '</small>' : money(e.amt)) + '</div></div>';
+    return '<div class="entry' + (e.au ? ' au' : '') + '" data-eid="' + e.id + '" role="button" tabindex="0"><div class="icon-tile gen"' + tileCol(e) + '>' + svg(iconFor(e), 24) + '</div><div class="info"><div class="cat">' + (tr ? '轉帳' : esc(e.cat)) + (auL ? '<span class="e-au">' + auL + '</span>' : '') + (e.rc ? '<span class="rc-ch">' + money(e.rc.b) + '<i class="' + (e.rc.a < e.rc.b ? 'dn' : 'up') + '"> → ' + money(e.rc.a) + '</i></span><span class="rc-k">· ' + e.rc.k + '</span>' : '') + (e.mk ? '<span class="e-mk" title="' + esc(e.mk.t || '標記') + '">' + mkBadge(e.mk, 18) + (e.mk.t ? '<small>' + esc(e.mk.t) + '</small>' : '') + '</span>' : '') + '</div><div class="meta">' + meta + '</div></div><div class="price money' + cls + '">' + sign + (e.fa != null ? fmtC(e.cur, e.fa) + '<small class="eq">≈' + money(e.amt) + '</small>' : money(e.amt)) + '</div></div>';
   }
 
   /* ================= home: header + today's list ================= */
@@ -7250,6 +7259,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
       h += '<span class="rm-bar"><i style="width:' + pc + '%"></i></span><span class="rm-r4"><span class="money">已還 ' + hm(paidAmt) + '（' + pc + '%）</span><span class="money">還差 ' + hm(leftAmt) + '</span></span>' +
         '<span class="rm-r3">' + (left > 0 ? '還需 ' + left + ' 期' + (perOf(r) === 'm' ? '，預計 ' + ey + ' 年 ' + em + ' 月還清' : '') : '已全部繳清') + '</span>';
     }
+    if (r.fail && !remDone(r)) h += '<span class="rm-warn"><i class="dot pink"></i>餘額不足無法扣款　' + mdl(r.fail) + '</span>';
     if (lw) h += '<span class="rm-warn"><i class="dot purple"></i>餘額不足　目前 <span class="money">' + hm(balT(lw)) + '</span></span>';
     return h + '</button>';
   }
@@ -7291,7 +7301,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     var top = remSorted(REM.filter(function (r) { return !remDone(r) && !isDeferred(r); })).slice(0, 3);
     $('rs-list').innerHTML = top.length ? top.map(function (r) {
       var f = remInfo(r);
-      return '<li class="row"><span class="date">' + f.m + '/' + f.d + ' ' + f.wk + '</span><span class="name">' + esc(r.name) + '<i class="dot ' + f.cls + '"></i>' + (lackAcct(r) ? '<i class="dot purple" aria-hidden="true"></i><small class="lack">餘額不足</small>' : '') + '</span><span class="when">' + f.when + '</span><span class="amt money">' + (r.type === 'inc' ? '+' : '-') + money(r.amt) + '</span></li>';
+      return '<li class="row"><span class="date">' + f.m + '/' + f.d + ' ' + f.wk + '</span><span class="name">' + esc(r.name) + '<i class="dot ' + f.cls + '"></i>' + (r.fail ? '<i class="dot pink" aria-hidden="true"></i><small class="lack pk">餘額不足無法扣款</small>' : (lackAcct(r) ? '<i class="dot purple" aria-hidden="true"></i><small class="lack">餘額不足</small>' : '')) + '</span><span class="when">' + f.when + '</span><span class="amt money">' + (r.type === 'inc' ? '+' : '-') + money(r.amt) + '</span></li>';
     }).join('') : '';
     var cds = cardDues();
     $('rs-list').innerHTML += cds.map(function (x) {
@@ -7336,7 +7346,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   scrim13.addEventListener('click', function () { setNK(false); });
   $('nk-list').addEventListener('click', function (e) { var b = e.target.closest('[data-nk]'); if (!b) return; var k = b.getAttribute('data-nk'); setNK(false); if (k === 'ln') openLoanNew(); else openRem(null, k === 'inc' ? 'inc' : k); });
 
-  var RF = { id: null, type: 'exp', kind: 'fix', name: '', amt: 0, acct: null, cat: '', date: TODAY_KEY, rep: true, per: 'm', wds: [], cn: 2, cu: 'd', doms: [], mon: 0, nth: 1, end: '', carry: false, cp: false, low: 0, total: 0, paid: 0, owe: 0, col: '' }, rmDelArm = false;
+  var RF = { id: null, type: 'exp', kind: 'fix', name: '', amt: 0, acct: null, cat: '', date: TODAY_KEY, rep: true, per: 'm', wds: [], cn: 2, cu: 'd', doms: [], mon: 0, nth: 1, end: '', carry: false, cp: false, au: true, low: 0, total: 0, paid: 0, owe: 0, col: '' }, rmDelArm = false;
   var RM_PRE = { fix: ['手機費', '房租', '水電費', '信用卡費', '保險費'], sub: ['影音訂閱', '音樂訂閱', '雲端空間', '健身房'], loan: ['學貸', '房貸', '車貸', '信用貸款'], inc: ['薪資', '租金收入', '利息', '獎金'] };
   var RTG = { fix: [], sub: [], loan: [], inc: [] };
   try { var tgs = JSON.parse(localStorage.getItem('ledger-rmtags-v1') || 'null'); if (tgs) Object.keys(RTG).forEach(function (k) { if (Array.isArray(tgs[k])) RTG[k] = tgs[k]; }); } catch (err) {}
@@ -7362,7 +7372,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     $('rm-cus').hidden = !(RF.rep && RF.per === 'c');
     if (document.activeElement !== $('rm-cn')) $('rm-cn').value = RF.cn || 2;
     $('rm-cu').innerHTML = [['d', '天'], ['w', '週'], ['m', '個月']].map(function (o) { return '<button type="button" data-cu="' + o[0] + '" aria-pressed="' + ((RF.cu || 'd') === o[0]) + '">' + o[1] + '</button>'; }).join('');
-    $('rm-carry-r').hidden = RF.type !== 'exp'; $('rm-cp-r').hidden = RF.type !== 'exp'; $('rm-cp').setAttribute('aria-checked', String(!!RF.cp)); $('rm-carry').setAttribute('aria-checked', String(!!RF.carry));
+    $('rm-carry-r').hidden = RF.type !== 'exp'; $('rm-cp-r').hidden = RF.type !== 'exp'; $('rm-cp').setAttribute('aria-checked', String(!!RF.cp)); $('rm-au-r').hidden = !!(RF.type === 'exp' && RF.cp); $('rm-au').setAttribute('aria-checked', String(RF.au !== false)); $('rm-carry').setAttribute('aria-checked', String(!!RF.carry));
     $('rm-endt-r').hidden = !RF.rep; $('rm-endt').setAttribute('aria-checked', String(!!RF.end)); $('rm-end-r').hidden = !(RF.rep && RF.end); $('rm-end').value = RF.end || '';
     var P = RF.per || 'm', on = RF.rep;
     var showD = on && (P === 'm' || P === 'q' || P === 'y' || (P === 'c' && RF.cu === 'm')), showW = on && (P === 'wk' || P === 'bw' || P === 'nw' || (P === 'c' && RF.cu === 'w'));
@@ -7389,8 +7399,8 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   }
   function openRem(id, kind) {
     var r = id ? remOf(id) : null; rmDelArm = false;
-    if (r) RF = { id: r.id, type: r.type, kind: r.kind, name: r.name, amt: r.amt, acct: r.acct && acctOf(r.acct) ? r.acct : null, pig: r.pig && pgOf(r.pig) ? r.pig : null, pigOn: !!(r.pig && pgOf(r.pig)), cat: r.cat || '', date: r.date, rep: !!r.rep, per: r.per || 'm', wds: (r.wds || []).slice(), cn: r.cn || 2, cu: r.cu || 'd', doms: (r.doms || []).slice(), mon: r.mon || 0, nth: r.nth || 1, end: r.end || '', carry: !!r.carry, cp: !!r.cp, low: r.low || 0, total: r.total || 0, paid: r.paid || 0, owe: r.owe || 0, col: r.col || '', defer: !!r.defer, deferTo: r.deferTo || '' };
-    else RF = { id: null, type: kind === 'inc' ? 'inc' : 'exp', kind: kind || 'fix', name: '', amt: 0, acct: null, cat: '', date: TODAY_KEY, rep: true, per: 'm', wds: [], cn: 2, cu: 'd', doms: [], mon: 0, nth: 1, end: '', carry: false, cp: false, low: 0, total: 0, paid: 0, owe: 0, col: '', defer: false, deferTo: '' };
+    if (r) RF = { id: r.id, type: r.type, kind: r.kind, name: r.name, amt: r.amt, acct: r.acct && acctOf(r.acct) ? r.acct : null, pig: r.pig && pgOf(r.pig) ? r.pig : null, pigOn: !!(r.pig && pgOf(r.pig)), cat: r.cat || '', date: r.date, rep: !!r.rep, per: r.per || 'm', wds: (r.wds || []).slice(), cn: r.cn || 2, cu: r.cu || 'd', doms: (r.doms || []).slice(), mon: r.mon || 0, nth: r.nth || 1, end: r.end || '', carry: !!r.carry, cp: !!r.cp, au: !r.noauto, low: r.low || 0, total: r.total || 0, paid: r.paid || 0, owe: r.owe || 0, col: r.col || '', defer: !!r.defer, deferTo: r.deferTo || '' };
+    else RF = { id: null, type: kind === 'inc' ? 'inc' : 'exp', kind: kind || 'fix', name: '', amt: 0, acct: null, cat: '', date: TODAY_KEY, rep: true, per: 'm', wds: [], cn: 2, cu: 'd', doms: [], mon: 0, nth: 1, end: '', carry: false, cp: false, au: true, low: 0, total: 0, paid: 0, owe: 0, col: '', defer: false, deferTo: '' };
     RCT = rmPageOf(RF.col) || RCT;
     $('h-rem').textContent = (r ? '編輯' : '新增') + RM_TITLE[RF.kind];
     $('rm-name').value = RF.name; $('rm-amt').value = RF.amt ? String(RF.amt) : ''; $('rm-date').value = RF.date; $('rm-defer-d').value = RF.deferTo || '';
@@ -7452,6 +7462,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   $('rm-name').addEventListener('input', function () { RF.name = this.value; renderRemForm(); });
   $('rm-tscroll').addEventListener('click', function (e) { if (tgFired) { tgFired = false; return; } var b = e.target.closest('[data-pre]'); if (!b) return; RF.name = b.getAttribute('data-pre'); $('rm-name').value = RF.name; renderRemForm(); });
   $('rm-carry').addEventListener('click', function () { RF.carry = !RF.carry; renderRemForm(); });
+  $('rm-au').addEventListener('click', function () { RF.au = RF.au === false; renderRemForm(); });
   $('rm-cp').addEventListener('click', function () { RF.cp = !RF.cp; renderRemForm(); });
   $('rm-endt').addEventListener('click', function () { RF.end = RF.end ? '' : addDays(RF.date, 365); renderRemForm(); });
   $('rm-end').addEventListener('change', function () { if (this.value) RF.end = this.value; });
@@ -7521,7 +7532,9 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     if (dfr && !(RF.deferTo && RF.deferTo > TODAY_KEY)) { showToast('恢復扣款日要晚於今天'); return; }
     var tot = (RF.kind === 'fix' || RF.kind === 'loan') ? (RF.total || ((RF.owe > 0 && RF.amt > 0) ? Math.ceil(RF.owe / RF.amt) : 0)) : 0, pd = tot ? Math.min(RF.paid, tot) : 0;
     var o = { id: RF.id || 'r' + Date.now(), type: RF.type, kind: RF.kind, name: nm, amt: RF.amt, acct: RF.acct, pig: RF.type === 'exp' && RF.pigOn && RF.pig && pgOf(RF.pig) ? RF.pig : null, cat: RF.cat, date: RF.date, rep: RF.rep, per: RF.per || 'm', cn: RF.per === 'c' ? Math.max(1, RF.cn || 2) : 0, cu: RF.cu || 'd', nth: RF.nth || 1, end: RF.rep ? (RF.end || '') : '', carry: RF.type === 'exp' && !!RF.carry, cp: RF.type === 'exp' && !!RF.cp, mon: RF.per === 'y' ? effMon(RF) : 0, doms: (RF.per === 'm' || RF.per === 'q' || RF.per === 'y' || (RF.per === 'c' && RF.cu === 'm')) ? effDoms(RF) : [], wds: (RF.per === 'wk' || RF.per === 'bw' || RF.per === 'nw' || (RF.per === 'c' && RF.cu === 'w')) ? effWds(RF).slice(0, RF.per === 'wk' ? 7 : 1) : [], low: RF.type === 'exp' ? RF.low : 0, total: (RF.kind === 'fix' || RF.kind === 'loan') ? RF.total : 0, owe: (RF.kind === 'fix' || RF.kind === 'loan') ? (RF.owe || 0) : 0, paid: pd, col: RF.col, defer: dfr, deferTo: dfr ? RF.deferTo : '' };
+    if (RF.au === false) o.noauto = true;
     var ix = REM.map(function (r) { return r.id; }).indexOf(o.id);
+    if (ix > -1 && REM[ix].last) o.last = REM[ix].last;
     if (ix > -1) REM[ix] = o; else REM.push(o);
     RT = o.type; persistR(); renderRem(); back(); showToast(ix > -1 ? '已儲存' : '已新增');
   });
@@ -9116,6 +9129,41 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   })();
 
   function renderAll() { renderUser(); renderCat(); renderMon(); renderHome(); renderDay(); render(); renderStats(); renderHomeCal(); renderAssets(); renderDetail(); renderRem(); renderSearch(); renderAL(); try { renderCm(); } catch (e1) {} try { if (PP && PP.id && pgOf(PP.id)) renderPig(); } catch (e0) {} }
+  /* 固定扣款／固定收入：到期自動記成真正的收支（每個提醒從建立當天起算，補記到今天） */
+  function autoRec() {
+    var made = 0, lack = 0, dirtyR = false, dirtyP = false, jobs = [];
+    REM.forEach(function (r) {
+      if (r.cp || r.noauto || !(r.amt > 0)) return;
+      if (!r.last) { r.last = addDays(TODAY_KEY, -1); dirtyR = true; }
+      var lo = addDays(r.last, 1); if (r.defer && r.deferTo && r.deferTo > lo) lo = r.deferTo;
+      if (isDeferred(r)) return;
+      var k, n = 0;
+      if (!r.rep) { if (r.date >= lo && r.date <= TODAY_KEY) jobs.push({ r: r, d: r.date }); }
+      else { k = perNext(r, lo); while (k <= TODAY_KEY && n++ < 400) { if (r.end && k > r.end) break; jobs.push({ r: r, d: k }); k = perNext(r, addDays(k, 1)); } }
+      if (r.last !== TODAY_KEY) { r.last = TODAY_KEY; dirtyR = true; }
+    });
+    jobs.sort(function (x, y) { return x.d < y.d ? -1 : (x.d > y.d ? 1 : 0); });
+    jobs.forEach(function (j) {
+      var r = j.r, d = j.d;
+      if (remDone(r)) return;
+      var amt = r.amt, tp = totP(r), ac = r.acct ? acctOf(r.acct) : null;
+      if (r.owe > 0 && r.type === 'exp') amt = Math.min(r.amt, Math.max(0, r2(r.owe - r.amt * r.paid)));
+      if (!(amt > 0)) return;
+      dirtyR = true;
+      if (r.type === 'exp' && ac && !ac.archived && !atOf(ac.type).debt && balT(ac) < amt * rateOf(curOf(ac))) { r.fail = d; lack++; return; }
+      if (r.fail) delete r.fail;
+      var pg = r.type === 'exp' && r.pig ? pgOf(r.pig) : null, id = 'ar' + Date.now() + '_' + (made++);
+      if (pg && ac) E.push({ id: id, au: r.id, type: 'tr', cat: '轉帳', from: r.acct, to: pg.id, counted: true, d: d, t: '00:00', amt: amt, note: r.name });
+      else if (pg) { pg.saved = r2(pg.saved + amt); pg.base = r2((pg.base || 0) + amt); (pg.log = pg.log || []).push({ d: d, amt: amt }); if (pg.log.length > 30) pg.log.shift(); dirtyP = true; }
+      else E.push({ id: id, au: r.id, type: r.type === 'inc' ? 'inc' : 'exp', cat: r.cat || (r.type === 'inc' ? LC_INC : LC_EXP), amt: amt, acct: ac ? r.acct : undefined, d: d, t: '00:00', note: r.name, counted: true });
+      if (tp > 0) r.paid++;
+      persistE();
+    });
+    if (dirtyR) persistR();
+    if (dirtyP) persistPG();
+    if (made || lack) setTimeout(function () { showToast((made ? '已自動記錄 ' + made + ' 筆固定收支' : '') + (made && lack ? '；' : '') + (lack ? lack + ' 筆餘額不足無法扣款' : '')); }, 700);
+  }
+  try { autoRec(); } catch (e2) {}
   pgOrphans();
   renderAll();
   ready = true;
