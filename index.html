@@ -2505,6 +2505,9 @@ html[data-lv="ruled"] .rm-ctabs button[aria-pressed="true"] { background: var(--
 .rm-item.col.lt, .rm-item.col.lt .rm-dl, .rm-item.col.lt .rm-pill { color: #2B2824; }
 .rm-item.col.lt .rm-r2, .rm-item.col.lt .rm-r3, .rm-item.col.lt .rm-am small { color: rgba(43,40,36,.7); }
 .rm-item.col.lt .rm-pill { border-color: rgba(43,40,36,.6); }
+html .rm-item.col.lt .rm-pill:not(#_):not(#__) { background: rgba(255,255,255,.62); color: #2B2824; }
+html .rm-item.col:not(.lt) .rm-pill:not(#_):not(#__) { background: rgba(0,0,0,.3); color: #fff; }
+html .rm-item.col .rm-pill:not(#_):not(#__)::after { background: linear-gradient(315deg, var(--rc) 50%, rgba(0,0,0,.2) 50%); }
 .rm-item.col.lt .rm-bar { background: rgba(0,0,0,.14); }
 .rm-item.col.lt .rm-bar i { background: #2B2824; }
 .rm-item.col.lt .rm-warn { color: #2B2824; background: rgba(255,255,255,.5); }
