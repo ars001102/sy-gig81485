@@ -1940,6 +1940,8 @@ html[data-lv="ruled"] .as-ro, html[data-lv="ruled"] .mv > span { border-radius: 
 
 #pg-entry.view-mode .en-chips, #pg-entry.view-mode .en-panel { display: none; }
 #pg-entry.view-mode .en-tabs button:not([aria-pressed="true"]):not(#en-daytab) { display: none; }
+#pg-entry .en-tabs #en-autotab[hidden] { display: none !important; }
+html #pg-entry .en-tabs #en-autotab:not(#_):not(#__) { background: #FFEE9C; color: #4A3B1E; pointer-events: none; }
 #pg-entry.view-mode .en-tabs button:not(#en-daytab) { pointer-events: none; }
 .ev { background: var(--card); border-radius: 24px; padding: 20px 18px 22px; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .ev-top { display: flex; align-items: center; gap: 12px; }
@@ -3369,7 +3371,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
       <button class="p-gear" id="en-del" hidden aria-label="刪除記帳"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       <button class="p-back" data-back aria-label="關閉"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="en-tabs" role="group" aria-label="類型">
-        <button data-et="day" aria-pressed="false" id="en-daytab">本日</button><button data-et="exp" aria-pressed="true">支出</button><button data-et="inc" aria-pressed="false">收入</button><button data-et="tr" aria-pressed="false">轉帳</button>
+        <button data-et="day" aria-pressed="false" id="en-daytab">本日</button><button data-et="exp" aria-pressed="true">支出</button><button data-et="inc" aria-pressed="false">收入</button><button data-et="tr" aria-pressed="false">轉帳</button><button id="en-autotab" type="button" aria-pressed="true" tabindex="-1" hidden>自動記錄</button>
       </div>
     </div>
     <div class="en-body" id="en-body"></div>
@@ -5629,6 +5631,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     $('pg-entry').classList.toggle('day-mode', EN.type === 'day');
     $('pg-entry').classList.toggle('tr-mode', EN.type === 'tr');
     var vm = !!(EN.view && EN.editId); $('pg-entry').classList.toggle('view-mode', vm);
+    $('en-autotab').hidden = !(vm && E.some(function (x) { return x.id === EN.editId && x.au; }));
     $('pg-entry').classList.toggle('editing', !!EN.editId);
     $('en-del').hidden = !EN.editId; $('en-del').classList.toggle('arm', enDelArm);
     $('h-entry').textContent = vm ? '記帳明細' : (EN.editId ? '編輯記帳' : '新增記帳');
