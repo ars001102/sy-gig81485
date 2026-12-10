@@ -1045,9 +1045,18 @@ button.mk-chip.add { background: none; border: 2px dashed var(--line); color: va
 /* ===== transfer / edit ===== */
 .entry[data-eid] { cursor: pointer; }
 .entry .price.tr { color: var(--muted); }
-html .entry.au:not(#_):not(#__) { border: 1.5px dashed var(--muted); padding: 8.5px 12.5px; }
-html[data-lv="ruled"] .entry.au:not(#_):not(#__) { border: 0; border-bottom: 1.5px dashed var(--muted); padding: 10px 4px 10px 2px; }
-.entry .e-au { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px dashed var(--muted); border-radius: 8px; font-size: 10px; font-weight: 600; color: var(--muted); vertical-align: 2px; line-height: 15px; }
+html .entry.au:not(#_):not(#__) { position: relative; background: #FFEE9C; color: #4A3B1E; border: 0; border-radius: 6px 6px 14px 6px; padding: 10px 14px; margin: 3px 0 5px; box-shadow: 1px 3px 0 rgba(120,90,20,.18); overflow: hidden; }
+html .entry.au:not(#_):not(#__)::before { display: none; }
+html .entry.au:not(#_):not(#__)::after { content: ''; position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; background: linear-gradient(135deg, transparent 50%, rgba(120,90,20,.28) 50%); border-radius: 0 0 14px 0; }
+html .entry.au:not(#_):not(#__) .meta { color: #7A6638; }
+html .entry.au:not(#_):not(#__) .price { color: #B3402E; }
+html .entry.au:not(#_):not(#__) .price.inc { color: #2F7D4F; }
+html .entry.au:not(#_):not(#__) .price.tr { color: #7A6638; }
+html[data-mode="dark"] .entry.au:not(#_):not(#__) { background: #5E5223; color: #FFF4C9; box-shadow: 1px 3px 0 rgba(0,0,0,.35); }
+html[data-mode="dark"] .entry.au:not(#_):not(#__) .meta, html[data-mode="dark"] .entry.au:not(#_):not(#__) .price.tr { color: #E2D49A; }
+html[data-mode="dark"] .entry.au:not(#_):not(#__) .price { color: #FF9C86; }
+html[data-mode="dark"] .entry.au:not(#_):not(#__) .price.inc { color: #8FE0AE; }
+.entry .e-au { display: inline-block; margin-left: 6px; padding: 0 7px; background: rgba(120,90,20,.18); border-radius: 6px; font-size: 10px; font-weight: 700; color: inherit; vertical-align: 2px; line-height: 16px; }
 #pg-entry.tr-mode #en-acct, #pg-entry.tr-mode #en-count { display: none; }
 #en-del.arm { background: var(--expense); color: var(--card); }
 #en-del[hidden] { display: none; }
@@ -1737,9 +1746,6 @@ button.mk-chip.add { background: none; border: 2px dashed var(--line); color: va
 /* ===== transfer / edit ===== */
 .entry[data-eid] { cursor: pointer; }
 .entry .price.tr { color: var(--muted); }
-html .entry.au:not(#_):not(#__) { border: 1.5px dashed var(--muted); padding: 8.5px 12.5px; }
-html[data-lv="ruled"] .entry.au:not(#_):not(#__) { border: 0; border-bottom: 1.5px dashed var(--muted); padding: 10px 4px 10px 2px; }
-.entry .e-au { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px dashed var(--muted); border-radius: 8px; font-size: 10px; font-weight: 600; color: var(--muted); vertical-align: 2px; line-height: 15px; }
 #pg-entry.tr-mode #en-acct, #pg-entry.tr-mode #en-count { display: none; }
 #en-del.arm { background: var(--expense); color: var(--card); }
 #en-del[hidden] { display: none; }
