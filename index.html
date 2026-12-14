@@ -278,6 +278,9 @@ html[data-lv="ruled"] .tag::after { background: linear-gradient(315deg, var(--bg
 .rk-hd2 { justify-content: flex-start; }
 .rk-hd,.rk-hd2 { min-width: 0; }
 .rk-hd b { font-size: 38px; font-weight: 800; }
+.rk-main .rk-hd { flex-direction: column; gap: 8px; }
+.rk-hd b { max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; text-align: center; }
+.rk-hd2 b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-hd2 b { font-size: 17px; font-weight: 700; }
 .rk-hd2 small { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--muted); }
 .rk-ic { width: 84px; height: 84px; border-radius: 24px; display: grid; place-items: center; flex: none; background: var(--water); color: var(--text); }
@@ -292,6 +295,9 @@ html[data-lv="ruled"] .tag::after { background: linear-gradient(315deg, var(--bg
 .rk-main, .rk-it { cursor: pointer; border-radius: 12px; }
 .rk-main:focus-visible, .rk-it:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
 .rk-it { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 4px; }
+.rk-side { gap: 0; }
+.rk-side .rk-it { flex: 1 1 0; justify-content: center; padding: 8px 0; }
+.rk-side .rk-it + .rk-it { padding-top: 8px; }
 .rk-it + .rk-it { border-top: 2px solid color-mix(in srgb, var(--muted) 35%, transparent); border-radius: 0; padding-top: 12px; }
 .ct-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--head-fg); }
 .ct-title b { font-size: 20px; font-weight: 800; }
@@ -3421,6 +3427,12 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
 
   <div id="nk" aria-label="數字鍵盤"><button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button><button data-n="del" aria-label="刪除一位">⌫</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="ac">清除</button><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="ok" class="nk-ok">完成</button><button data-n=".">.</button><button data-n="0">0</button><button data-n="00">00</button></div>
   <div class="toast" id="toast" role="status"></div>
+  <div class="scrim" id="ntscrim"></div>
+  <section class="ntm" id="ntm" role="dialog" aria-modal="true" aria-labelledby="nt-title" inert>
+    <button class="sheet-close nt-x" id="nt-x" type="button" aria-label="關閉"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="nt-title">提醒通知</h2>
+    <ul class="nt-list" id="nt-list"></ul>
+  </section>
   <div id="sel-bar" hidden role="toolbar" aria-label="批次操作"><button type="button" id="sb-x" aria-label="取消選取"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="sb-n" id="sb-n"></span><button type="button" data-sb="cat">分類</button><button type="button" data-sb="acct">帳戶</button><button type="button" data-sb="tag">標籤</button><button type="button" data-sb="cnt">計入</button><button type="button" data-sb="fav">收藏</button><button type="button" data-sb="del" class="dg">刪除</button></div>
 
 
@@ -3625,6 +3637,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
       <div class="rec-diff" id="pc-diff" aria-live="polite"></div>
     </div>
     <div class="cs-actions rec-acts"><button class="cs-save" id="pc-ok">完成對帳</button></div>
+    <div class="rec-hist" id="pc-hist"></div>
   </section>
   <div class="scrim" id="scrim-pm"></div>
   <section class="sheet" id="pmsheet" role="dialog" aria-modal="true" aria-labelledby="pm-title">
@@ -4059,6 +4072,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
       <h2 id="rec-title">對帳</h2>
       <button class="sheet-close" id="rec-close" aria-label="關閉"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <div class="seg" id="rec-seg" role="group" aria-label="對帳範圍" hidden style="margin:0 0 10px"><button type="button" data-rm="only" aria-pressed="true">僅帳戶</button><button type="button" data-rm="incl" aria-pressed="false">含存錢筒</button></div>
     <div class="rec-box">
       <div class="rec-r"><span id="rec-bl">帳面餘額</span><b class="money" id="rec-book"></b></div>
       <label class="rec-r"><span id="rec-al">實際餘額</span><span class="rm-amt">NT$<input id="rec-act" type="text" inputmode="decimal" maxlength="12" placeholder="輸入現實中的金額" autocomplete="off"></span></label>
@@ -5339,7 +5353,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     function df(n, o) { var d = Math.round((n - o) * 100) / 100; return d > 0 ? '多了 ' + money(d) : d < 0 ? '少了 ' + money(-d) : '持平'; }
     function amts(c) { return '<span class="rk-n money">' + money(c[1]) + '</span><span class="rk-p money">' + money(pv[c[0]] || 0) + '</span>'; }
     var top = cur[0];
-    var h = '<div class="rk-main" data-rkc="' + esc(top[0]) + '" role="button" tabindex="0"><div class="rk-lab">' + (inc ? '收入最多的是' : '花費最多的是') + '</div><div class="rk-hd"><span class="rk-ic"' + catColSt(S.type, top[0]) + '>' + svg(catIcon(S.type, top[0]), 46) + '</span><b>' + esc(top[0]) + '</b></div><div class="rk-am">' + amts(top) + '</div><div class="rk-df">' + df(top[1], pv[top[0]] || 0) + '</div></div>';
+    var h = '<div class="rk-main" data-rkc="' + esc(top[0]) + '" role="button" tabindex="0"><div class="rk-lab">' + (inc ? '收入最多的是' : '花費最多的是') + '</div><div class="rk-hd"><span class="rk-ic"' + catColSt(S.type, top[0]) + '>' + svg(catIcon(S.type, top[0]), 46) + '</span><b' + (top[0].length > 10 ? ' style="font-size:22px"' : top[0].length > 6 ? ' style="font-size:28px"' : '') + '>' + esc(top[0]) + '</b></div><div class="rk-am">' + amts(top) + '</div><div class="rk-df">' + df(top[1], pv[top[0]] || 0) + '</div></div>';
     if (cur.length > 1) {
       h += '<div class="rk-side">' + cur.slice(1, 3).map(function (c) {
         return '<div class="rk-it" data-rkc="' + esc(c[0]) + '" role="button" tabindex="0"><div class="rk-hd2"><span class="rk-ic s"' + catColSt(S.type, c[0]) + '>' + svg(catIcon(S.type, c[0]), 22) + '</span><b>' + esc(c[0]) + '</b></div><div class="rk-am">' + amts(c) + '</div><div class="rk-df">' + df(c[1], pv[c[0]] || 0) + '</div></div>';
@@ -6568,7 +6582,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     var g = pgOf(PP.id); if (!g) return;
     var a = pgAcct(g), h = function (v) { return asHide ? 'NT$＊＊＊＊' : money(v); }, pct = g.goal > 0 ? Math.min(100, Math.round(g.saved / g.goal * 100)) : 0;
     stkCol('pp-cards', g.col || 'c1'); stkLayers('pp-cards', PG, PG.indexOf(g), function (x) { return x.col || 'c1'; });
-    $('pp-c1').innerHTML = arrowsHtml('pp-ap', 'pp-an', PG.length < 2) + (a ? '<button class="dt-pgb pa" id="pp-acct" aria-label="前往' + esc(a.name) + '">' + acIcon(a.type, 40, a.col) + '</button>' : '') + '<div class="pp-top"><div class="as-tt"><span>' + esc(g.name) + '</span></div><div class="as-big money">' + h(g.saved) + '</div><div class="dt-sub">' + (a ? '附屬 ' + esc(a.name) : '獨立存錢筒') + (g.goal > 0 ? '　目標 ' + h(g.goal) + '　' + pct + '%' : '') + '</div>' + (g.goal > 0 ? '<div class="pp-bar"><i style="width:' + pct + '%"></i></div>' : '') + '</div>';
+    $('pp-c1').innerHTML = arrowsHtml('pp-ap', 'pp-an', PG.length < 2) + (a ? '<button class="dt-pgb pa" id="pp-acct" aria-label="前往' + esc(a.name) + '">' + acIcon(a.type, 40, a.col) + '</button>' : '') + '<div class="pp-top"><div class="as-tt"><span>' + esc(g.name) + '</span></div><div class="as-big money">' + h(g.saved) + '</div><div class="dt-sub">' + (a ? '附屬 ' + esc(a.name) : '獨立存錢筒') + (g.goal > 0 ? '　目標 ' + h(g.goal) + '　' + pct + '%' : '') + '</div>' + (g.goal > 0 ? '<div class="pp-bar"><i style="width:' + pct + '%"></i></div>' : '') + '<div class="dt-acts"><button class="dt-rec" id="pp-rec">' + svg('<path d="M5 12l5 5 9-10"/>', 16, 2.800) + (g.recs && g.recs.length ? '對帳　上次 ' + mdl(g.recs[g.recs.length - 1].d) : '對帳') + '</button></div></div>';
     var it = [], tin = 0, tout = 0;
     E.forEach(function (e) { if (e.type === 'tr' && (e.from === g.id || e.to === g.id)) it.push({ d: e.d, t: e.t || '', e: e }); });
     (g.log || []).forEach(function (l, li) { it.push({ d: l.d, t: '', l: l, li: li }); });
@@ -6625,6 +6639,8 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     var d = v === null ? null : r2(v - g.saved);
     $('pc-diff').textContent = d === null ? '' : d === 0 ? '金額一致' : (d > 0 ? '實際比帳面多 ' : '實際比帳面少 ') + money(Math.abs(d));
     $('pc-diff').className = 'rec-diff' + (d === 0 ? ' ok' : d === null ? '' : ' bad');
+    var rs = (g.recs || []).slice(-5).reverse();
+    $('pc-hist').innerHTML = rs.length ? '<div class="rec-ht">對帳紀錄</div>' + rs.map(function (x) { return '<div class="rec-hr"><span>' + mdl(x.d) + '</span><span>' + (x.diff === 0 ? '金額一致' : '調整 ' + (x.diff > 0 ? '+' : '-') + money(Math.abs(x.diff))) + '</span><span class="money">' + money(x.actual) + '</span></div>'; }).join('') : '';
   }
   function setPC(open) {
     $('pcsheet').classList.toggle('open', open); $('scrim-pc').classList.toggle('open', open); syncLayers(open);
@@ -6640,11 +6656,12 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     if (v === null) { showToast('請輸入實際金額'); return; }
     var d = r2(v - g.saved);
     if (d > 0 && pgAcct(g) && d > pgAvail(g.acct, g.id)) { showToast('帳戶可用餘額不足'); return; }
+    g.recs = (g.recs || []).concat([{ d: TODAY_KEY, before: g.saved, actual: v, diff: d }]).slice(-30);
     if (d !== 0) {
       g.saved = r2(v); g.base = r2((g.base || 0) + d);
       (g.log = g.log || []).push({ d: TODAY_KEY, amt: d }); if (g.log.length > 30) g.log.shift();
-      persistPG(); renderAssets(); try { renderDetail(); } catch (e0) {} renderPig();
     }
+    persistPG(); renderAssets(); try { renderDetail(); } catch (e0) {} renderPig();
     setPC(false); showToast(d === 0 ? '對帳完成，金額一致' : '已對帳並調整金額');
   });
   $('pm-edit').addEventListener('click', function () { var id = PP.id; setPM(false); openPG(id); });
@@ -6653,6 +6670,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     var dn2 = pgDrop(PP.id); setPM(false); back(); renderAll(); showToast(dn2 ? '已刪除存錢筒，' + dn2 + ' 筆存取紀錄已移到垃圾桶，金額回到主帳戶' : '已刪除存錢筒');
   });
   $('pg-pig').addEventListener('click', function (e) {
+    if (e.target.closest('#pp-rec')) { setPC(true); return; }
     if (e.target.closest('#pp-ap')) { ppStep(-1); return; }
     if (e.target.closest('#pp-an')) { ppStep(1); return; }
     if (e.target.closest('#pp-acct')) {
@@ -7003,10 +7021,13 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
 
   /* ---- reconcile ---- */
   var recsheet = $('recsheet'), scrim32 = $('scrim32');
+  var RECM = '';
+  function recBal(a) { return (RECM === 'only' && !atOf(a.type).debt) ? r2(bal(a) - reserved(a.id)) : bal(a); }
   function recVal() { var t = $('rec-act').value.trim(); return t === '' || isNaN(+t) ? null : r2(+t); }
   function renderREC() {
     var a = acctOf(D.id); if (!a) return;
-    var debt = atOf(a.type).debt, b = bal(a), v = recVal(), money = function (x) { return fmtC(curOf(a), x); };
+    var debt = atOf(a.type).debt, b = recBal(a), v = recVal(), money = function (x) { return fmtC(curOf(a), x); };
+    var sg = $('rec-seg'); sg.hidden = debt || !(reserved(a.id) > 0); [].forEach.call(sg.querySelectorAll('[data-rm]'), function (x) { x.setAttribute('aria-pressed', String((x.getAttribute('data-rm') === 'only') === (RECM === 'only'))); });
     $('rec-bl').textContent = debt ? '帳面欠款' : '帳面餘額'; $('rec-al').textContent = debt ? '實際欠款' : '實際餘額';
     $('rec-book').textContent = money(b);
     var df = $('rec-diff'), ok = $('rec-ok'), adj = $('rec-adj'); adj.hidden = true;
@@ -7021,8 +7042,9 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   }
   function setREC(open) {
     recsheet.classList.toggle('open', open); scrim32.classList.toggle('open', open); syncLayers(open);
-    if (open) { $('rec-act').value = ''; renderREC(); setTimeout(function () { $('rec-act').focus({ preventScroll: true }); }, 300); }
+    if (open) { RECM = PGM; $('rec-act').value = ''; renderREC(); setTimeout(function () { $('rec-act').focus({ preventScroll: true }); }, 300); }
   }
+  $('rec-seg').addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (!b) return; RECM = b.getAttribute('data-rm') === 'only' ? 'only' : ''; renderREC(); });
   $('rec-close').addEventListener('click', function () { setREC(false); });
   scrim32.addEventListener('click', function () { setREC(false); });
   $('rec-act').addEventListener('input', function () { this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); renderREC(); });
@@ -7030,7 +7052,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   function doRec(mode) {
     var a = acctOf(D.id), v = recVal(); if (!a) return;
     if (v === null) { showToast('請輸入實際金額'); return; }
-    var b = bal(a), d = r2(v - b), debt = atOf(a.type).debt;
+    var b = recBal(a), d = r2(v - b), debt = atOf(a.type).debt;
     a.recs = (a.recs || []).concat([{ d: TODAY_KEY, before: b, actual: v, diff: d }]).slice(-30);
     if (d !== 0) {
       var tp = (debt ? d < 0 : d > 0) ? 'inc' : 'exp';
@@ -8715,16 +8737,21 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   function esMo(m) { return m >= 1 ? (Math.round(m * 10) / 10) + ' 個月' : Math.max(1, Math.ceil(m * 30)) + ' 天'; }
   function esPct(v) { return (v > 0 && v < 1 ? v.toFixed(2) : Math.round(v * 10) / 10) + '%'; }
   function esInc() {
-    var src = [], basis = 'fix';
-    REM.forEach(function (r) { if (r.type !== 'inc' || !r.rep || remDone(r) || !(r.amt > 0)) return; var m = Math.round(r.amt * monthOcc(r)); if (m > 0) src.push({ n: r.name, v: m }); });
-    if (!src.length) {
-      basis = 'avg'; var from = addDays(TODAY_KEY, -90), g = {};
-      E.forEach(function (e) { if (e.type === 'inc' && e.counted !== false && e.d >= from && e.d <= TODAY_KEY) g[e.cat] = (g[e.cat] || 0) + e.amt; });
-      Object.keys(g).forEach(function (k) { var v = Math.round(g[k] / 3); if (v > 0) src.push({ n: k, v: v }); });
-    }
+    var src = [], names = {}, cats = {}, nFix = 0;
+    REM.forEach(function (r) { if (r.type !== 'inc' || !r.rep || remDone(r) || !(r.amt > 0)) return; var m = Math.round(r.amt * monthOcc(r)); if (m > 0) { src.push({ n: r.name, v: m }); names[r.name] = 1; if (r.cat) cats[r.cat] = 1; nFix++; } });
+    var t = new Date(TODAY_KEY + 'T00:00:00'), ms = [], k, cur = TODAY_KEY.slice(0, 7);
+    for (k = 1; k <= 3; k++) { var d = new Date(t.getFullYear(), t.getMonth() - k, 1); ms.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2)); }
+    var pick = function (list) {
+      var g = {}, seen = {}, n = 0;
+      E.forEach(function (e) { if (e.type !== 'inc' || e.counted === false || e.au || e.cat === '對帳') return; var ym = e.d.slice(0, 7); if (list.indexOf(ym) < 0 || names[e.cat] || cats[e.cat]) return; g[e.cat] = (g[e.cat] || 0) + e.amt; seen[ym] = 1; });
+      n = Math.max(1, Object.keys(seen).length); return { g: g, n: n, any: Object.keys(g).length > 0 };
+    };
+    var pr = pick(ms); if (!pr.any) pr = pick([cur]);
+    Object.keys(pr.g).forEach(function (c) { var v = Math.round(pr.g[c] / pr.n); if (v > 0) src.push({ n: c, v: v }); });
+    var basis = pr.any ? (nFix ? 'mix' : 'avg') : 'fix';
     src.sort(function (a, b) { return b.v - a.v; });
-    var t = 0; src.forEach(function (x) { t += x.v; });
-    return { src: src, total: t, basis: basis };
+    var tt = 0; src.forEach(function (x) { tt += x.v; });
+    return { src: src, total: tt, basis: basis };
   }
   function renderEstList() {
     $('es-list').innerHTML = EST.map(function (x, i) {
@@ -8750,7 +8777,7 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
     else {
       var ib = inc.src.map(function (x, i) { return '<i style="width:' + x.v / inc.total * 100 + '%;background:' + ESC[(i + 2) % ESC.length] + '"></i>'; }).join('');
       hI += '<div class="es-bar" style="height:30px">' + ib + '</div>' + inc.src.map(function (x, i) { return '<div class="es-lg"><i class="es-d" style="background:' + ESC[(i + 2) % ESC.length] + '"></i><span>' + esc(x.n) + '</span><b class="money">' + money(x.v) + '/月</b><em>' + esPct(x.v / inc.total * 100) + '</em></div>'; }).join('') +
-        '<div class="es-tx">每月收入合計 <b>' + money(inc.total) + '</b>，' + (inc.basis === 'fix' ? '依你設定的固定收入計算。' : '還沒有固定收入，改用近 3 個月的收入平均計算。') + '</div>';
+        '<div class="es-tx">每月收入合計 <b>' + money(inc.total) + '</b>，' + (inc.basis === 'fix' ? '依你設定的固定收入計算。' : (inc.basis === 'mix' ? '固定收入加上沒有固定金額的收入（薪資等），後者取近 3 個月的平均。' : '依近 3 個月實際收入的平均計算。')) + '</div>';
     }
     hI += '</div>';
     if (inc.total && fx.total) {
@@ -9324,6 +9351,31 @@ html :not(#_):not(#__) .as-sep + .as-empty.pg-ee { padding-top: 22px; }
   try { autoRec(); } catch (e2) {}
   pgOrphans();
   renderAll();
+  /* ---- 每天第一次打開：提醒通知視窗 ---- */
+  var ntm = $('ntm'), ntscrim = $('ntscrim');
+  function setNT(open) { ntm.classList.toggle('open', open); ntscrim.classList.toggle('open', open); if (open) ntm.removeAttribute('inert'); else ntm.setAttribute('inert', ''); }
+  function ntItems() {
+    var rows = [], hm2 = function (x) { return fmtC('TWD', x); };
+    REM.forEach(function (r) {
+      if (remDone(r) || isDeferred(r)) return;
+      var f = remInfo(r), fail = !!r.fail;
+      if (!(f.dl <= 7) && !fail) return;
+      rows.push({ k: fail ? -1 : f.dl, n: r.name, cls: f.cls, fail: fail, d: f.m + '/' + f.d + ' ' + f.wk + '・' + f.when, amt: (r.type === 'inc' ? '+' : '') + hm2(remAmt(r)) });
+    });
+    cardDues().forEach(function (x) { if (x.df > 7) return; rows.push({ k: x.df, n: x.a.name + ' 繳款', cls: 'blue', fail: false, d: x.m + '/' + x.d + ' ' + x.wk + '・' + (x.df === 0 ? '今天' : x.df + ' 天後'), amt: x.amt != null ? hm2(x.amt) : '' }); });
+    rows.sort(function (a, b) { return a.k - b.k; });
+    return rows;
+  }
+  function showNT() {
+    var rows = ntItems(); if (!rows.length) return;
+    $('nt-list').innerHTML = rows.map(function (x) {
+      return '<li class="nt-r"><span class="nt-n"><i class="dot ' + x.cls + '"></i>' + esc(x.n) + '</span><b class="money">' + esc(x.amt) + '</b><small' + (x.fail ? ' class="pk"' : '') + '>' + (x.fail ? '<i class="dot pink"></i>餘額不足無法扣款　' : '') + esc(x.d) + '</small></li>';
+    }).join('');
+    setNT(true); $('nt-x').focus({ preventScroll: true });
+  }
+  $('nt-x').addEventListener('click', function () { setNT(false); });
+  ntscrim.addEventListener('click', function () { setNT(false); });
+  try { if (localStorage.getItem('ledger-ntday') !== TODAY_KEY) { localStorage.setItem('ledger-ntday', TODAY_KEY); setTimeout(showNT, 900); } } catch (err) {}
   ready = true;
 })();
 </script>
@@ -9870,6 +9922,19 @@ html :not(#_):not(#__) .dt-tags span::before { width: 6px !important; height: 6p
 html :not(#_):not(#__) #cs-add { position: absolute; right: 14px; top: 8px; min-height: 40px; min-width: 44px; padding: 0 10px; justify-content: center; }
 
 
+#ntscrim { z-index: 39; }
+.ntm { position: absolute; left: 50%; top: 50%; z-index: 40; width: calc(min(86vw, 400px) / var(--ui, 1)); aspect-ratio: 1 / 1; box-sizing: border-box; display: flex; flex-direction: column; padding: 18px 18px 12px; border-radius: 18px; background: var(--card); color: var(--text); box-shadow: 0 8px 28px rgba(0,0,0,.28); opacity: 0; visibility: hidden; transform: translate(-50%, -48%) scale(.96); transition: opacity .2s, transform .2s, visibility 0s .2s; }
+.ntm.open { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition: opacity .2s, transform .2s; }
+.ntm h2 { margin: 0; padding-right: 52px; font-size: 20px; font-weight: 800; line-height: 44px; }
+.ntm .nt-x { position: absolute; top: 10px; right: 10px; }
+.nt-list { flex: 1; min-height: 0; margin: 6px 0 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.nt-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 9px 0; border-bottom: 1.5px solid var(--line); }
+.nt-r:last-child { border-bottom: 0; }
+.nt-r .nt-n { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-r .nt-n .dot { margin-right: 7px; }
+.nt-r b { font-size: 16px; font-weight: 800; text-align: right; }
+.nt-r small { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.nt-r small.pk { color: #E0518C; font-weight: 700; }
 .es-c { padding: 4px 14px; }
 .es-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; font-size: 15px; font-weight: 700; }
 .es-top b { font-size: 20px; }
